@@ -277,7 +277,11 @@ class LectureWorkspaceViewModel(application: Application) : AndroidViewModel(app
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                _aiState.value = AiEnhancementUiState.Error(e.localizedMessage ?: "Gagal memproses dengan Gemini.")
+                val raw = e.localizedMessage ?: "Gagal memproses dengan Gemini."
+                val display = if (raw.contains("FirebaseApp is not initialized", ignoreCase = true)) {
+                    "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build). Unduh APK dari AI Studio atau tambahkan secret GOOGLE_SERVICES_JSON_BASE64 di GitHub.\n\nDetail: $raw"
+                } else raw
+                _aiState.value = AiEnhancementUiState.Error(display)
             }
         }
     }
@@ -303,7 +307,11 @@ class LectureWorkspaceViewModel(application: Application) : AndroidViewModel(app
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    _aiState.value = AiEnhancementUiState.Error(e.localizedMessage ?: "Gagal membuat flashcard Gemini.")
+                    val raw = e.localizedMessage ?: "Gagal membuat flashcard Gemini."
+                    val display = if (raw.contains("FirebaseApp is not initialized", ignoreCase = true)) {
+                        "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build).\n\nDetail: $raw"
+                    } else raw
+                    _aiState.value = AiEnhancementUiState.Error(display)
                 }
             } else {
                 val cards = app.academicAiManager.buildLocalFlashcards(

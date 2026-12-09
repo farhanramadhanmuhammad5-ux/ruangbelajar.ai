@@ -98,7 +98,13 @@ class SearchAndStudyViewModel(application: Application) : AndroidViewModel(appli
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                _assistantState.value = AssistantChatUiState.Error(e.localizedMessage ?: "Gagal menghubungi Gemini.")
+                val raw = e.localizedMessage ?: "Gagal menghubungi Gemini."
+                val display = if (raw.contains("FirebaseApp is not initialized", ignoreCase = true)) {
+                    "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build di GitHub). Unduh APK langsung dari AI Studio atau tambahkan secret GOOGLE_SERVICES_JSON_BASE64 di GitHub Secrets.\n\nDetail: $raw"
+                } else {
+                    raw
+                }
+                _assistantState.value = AssistantChatUiState.Error(display)
             }
         }
     }
@@ -161,7 +167,11 @@ class SearchAndStudyViewModel(application: Application) : AndroidViewModel(appli
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    onDone("Gagal membuat persiapan $examType: ${e.localizedMessage}")
+                    val raw = e.localizedMessage ?: "Error"
+                    val msg = if (raw.contains("FirebaseApp is not initialized", ignoreCase = true)) {
+                        "Firebase belum terinisialisasi pada APK ini (google-services.json belum ikut terpasang)."
+                    } else raw
+                    onDone("Gagal membuat persiapan $examType: $msg")
                 }
             } else {
                 val notes = app.database.lectureDao().getAllSessions()
