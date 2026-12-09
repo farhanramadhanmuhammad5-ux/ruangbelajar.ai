@@ -1,0 +1,6 @@
+{
+  "name": "RuangKuliah AI",
+  "description": "Asisten kuliah AI offline-first untuk merekam, mengenali suara dosen, mentranskrip Bahasa Indonesia, dan mengelola catatan akademik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

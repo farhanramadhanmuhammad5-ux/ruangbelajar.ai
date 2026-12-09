@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">RuangKuliah AI</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_courses">Mata Kuliah</string>
+    <string name="nav_record">Rekam</string>
+    <string name="nav_materials">Materi</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="recording_channel_name">Perekaman Kuliah Aktif</string>
+    <string name="recording_channel_desc">Menampilkan kontrol dan status perekaman kuliah yang sedang berlangsung</string>
+    <string name="processing_channel_name">Pemrosesan AI &amp; Unduhan Model</string>
+    <string name="processing_channel_desc">Menampilkan progres pemisahan pembicara, transkripsi, dan unduhan model offline</string>
+    <string name="mic_permission_rationale">Izin mikrofon diperlukan untuk merekam suara dosen selama perkuliahan berlangsung.</string>
+    <string name="notif_permission_rationale">Izin notifikasi membantu menampilkan kontrol jeda dan hentikan saat layar terkunci.</string>
+    <string name="empty_courses_title">Belum ada mata kuliah</string>
+    <string name="empty_courses_desc">Buat semester dan mata kuliah pertama Anda untuk mulai mengarsipkan rekaman dan catatan kuliah.</string>
+</resources>
