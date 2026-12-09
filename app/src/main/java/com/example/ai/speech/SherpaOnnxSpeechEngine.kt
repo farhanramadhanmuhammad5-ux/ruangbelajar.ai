@@ -401,21 +401,28 @@ class SherpaOnnxSpeechEngine(
         try {
             val stepMs = 30_000L
             var cursor = 0L
+            var tail = FloatArray(0)
+            val frameSize = 512
             while (cursor < totalDurationMs) {
                 val end = minOf(cursor + stepMs, totalDurationMs)
                 val chunk = WavFileUtils.readFloatWindow(audioFile, cursor, end)
                 if (chunk.isNotEmpty()) {
+                    val combined = if (tail.isEmpty()) chunk else FloatArray(tail.size + chunk.size).also {
+                        System.arraycopy(tail, 0, it, 0, tail.size)
+                        System.arraycopy(chunk, 0, it, tail.size, chunk.size)
+                    }
                     var offset = 0
-                    val frameSize = 512
-                    while (offset + frameSize <= chunk.size) {
-                        vad.acceptWaveform(chunk.copyOfRange(offset, offset + frameSize))
+                    while (offset + frameSize <= combined.size) {
+                        vad.acceptWaveform(combined.copyOfRange(offset, offset + frameSize))
                         offset += frameSize
                     }
+                    tail = if (offset < combined.size) combined.copyOfRange(offset, combined.size) else FloatArray(0)
+
                     while (!vad.empty()) {
                         val speechSeg = vad.front()
                         vad.pop()
-                        val startMs = (speechSeg.start * 1000L) / WavFileUtils.SAMPLE_RATE
-                        val segDurMs = (speechSeg.samples.size * 1000L) / WavFileUtils.SAMPLE_RATE
+                        val startMs = (speechSeg.start.toLong() * 1000L) / WavFileUtils.SAMPLE_RATE
+                        val segDurMs = (speechSeg.samples.size.toLong() * 1000L) / WavFileUtils.SAMPLE_RATE
                         regions += startMs to (startMs + segDurMs)
                     }
                 }

@@ -88,7 +88,9 @@ class SpeechProcessingWorker(
         }
 
         createChannel()
-        setForeground(createForegroundInfo("Memproses kuliah: ${session.title}", 5))
+        runCatching {
+            setForeground(createForegroundInfo("Memproses kuliah: ${session.title}", 5))
+        }
 
         return try {
             repo.updateSession(session.copy(processingStatus = LectureProcessingStatus.PROCESSING.name))
@@ -101,7 +103,7 @@ class SpeechProcessingWorker(
                     courseId = session.courseId,
                     savedCourseProfiles = savedCourseProfiles
                 ) { pct, msg ->
-                    setForegroundAsync(createForegroundInfo(msg, pct))
+                    runCatching { setForegroundAsync(createForegroundInfo(msg, pct)) }
                     repo.upsertProcessingJobBlocking(sessionId, "DIARIZATION", pct, msg)
                 }
 
@@ -142,7 +144,7 @@ class SpeechProcessingWorker(
                     dictionaryEntries = dictionary,
                     onSegmentTranscribed = { _ -> },
                     onProgress = { pct, msg ->
-                        setForegroundAsync(createForegroundInfo(msg, pct))
+                        runCatching { setForegroundAsync(createForegroundInfo(msg, pct)) }
                         repo.upsertProcessingJobBlocking(sessionId, "TRANSCRIPTION", pct, msg)
                     }
                 )

@@ -93,7 +93,7 @@ class LectureRecordingService : Service() {
             ACTION_START -> {
                 val courseId = intent.getLongExtra(EXTRA_COURSE_ID, -1L)
                 val title = intent.getStringExtra(EXTRA_TITLE) ?: "Sesi Kuliah"
-                if (courseId > 0L && !isRunning) {
+                if (courseId > 0L && (!isRunning || RecordingStateHolder.state.value.phase == RecordingPhase.ERROR)) {
                     startRecordingInternal(courseId, title)
                 }
             }
@@ -258,11 +258,16 @@ class LectureRecordingService : Service() {
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
+                isRunning = false
                 RecordingStateHolder.update {
                     it.copy(
                         phase = RecordingPhase.ERROR,
                         errorMessage = e.localizedMessage ?: "Gagal merekam audio."
                     )
+                }
+                withContext(Dispatchers.Main) {
+                    runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                    stopSelf()
                 }
             } finally {
                 cleanupRecorderResources()

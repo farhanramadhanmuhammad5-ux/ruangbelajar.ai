@@ -11,10 +11,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.RuangKuliahApplication
 import com.example.data.local.entity.SpeakerProfileEntity
 import com.example.ui.components.formatDurationMs
 import com.example.ui.viewmodel.AiEnhancementUiState
@@ -52,6 +54,15 @@ fun SpeakerSelectionScreen(
     var saveAsCourseProfile by remember { mutableStateOf(true) }
     var mergeSourceSpeaker by remember { mutableStateOf<SpeakerProfileEntity?>(null) }
 
+    val context = LocalContext.current
+    val modelManager = (context.applicationContext as RuangKuliahApplication).modelManager
+    val diarModelsReady = remember(speakers, job) {
+        modelManager.resolveSegmentationModelPath() != null && modelManager.resolveSpeakerEmbeddingModelPath() != null
+    }
+    val whisperReady = remember(whisperTierId, job) {
+        modelManager.resolveWhisperFiles(whisperTierId) != null
+    }
+
     val overlappingSegments = segments.filter { it.isOverlapping }
 
     Scaffold(
@@ -80,6 +91,55 @@ fun SpeakerSelectionScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (!diarModelsReady || !whisperReady) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Model Ucapan Offline Belum Lengkap", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                buildString {
+                                    if (!diarModelsReady) append("• Diarisasi butuh Pyannote Segmentation + 3D-Speaker Embedding.\n")
+                                    if (!whisperReady) append("• Transkripsi Bahasa Indonesia butuh model Whisper ($whisperTierId).\n")
+                                    append("Unduh sekali lewat Manajer Model Offline agar pemrosesan suara berjalan penuh tanpa internet.")
+                                },
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Button(onClick = onOpenModelManager, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Icon(Icons.Filled.DownloadForOffline, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Buka Manajer Model Offline")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (job?.stage == "DONE") {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Transkripsi & Catatan Siap!", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Suara dosen sudah ditranskrip dan catatan terstruktur telah dibuat.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Button(
+                                onClick = { onOpenWorkspace(sessionId) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            ) {
+                                Text("Buka Ruang Belajar (Transkrip & Catatan)")
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),

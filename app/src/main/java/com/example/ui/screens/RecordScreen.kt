@@ -44,10 +44,19 @@ fun RecordScreen(
 
     var permissionDeniedRationale by remember { mutableStateOf(false) }
     var lastStartedSessionId by remember { mutableStateOf(-1L) }
+    var pendingNavigateSessionId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(liveState.sessionId) {
         if (liveState.sessionId > 0L) {
             lastStartedSessionId = liveState.sessionId
+        }
+    }
+
+    LaunchedEffect(liveState.phase, pendingNavigateSessionId) {
+        val targetId = pendingNavigateSessionId
+        if (targetId != null && targetId > 0L && liveState.phase == RecordingPhase.IDLE) {
+            pendingNavigateSessionId = null
+            onRecordingFinished(targetId)
         }
     }
 
@@ -107,7 +116,7 @@ fun RecordScreen(
                 items(courses, key = { it.id }) { c ->
                     FilterChip(
                         selected = effectiveCourseId == c.id,
-                        enabled = liveState.phase == RecordingPhase.IDLE,
+                        enabled = liveState.phase == RecordingPhase.IDLE || liveState.phase == RecordingPhase.ERROR,
                         onClick = { viewModel.selectCourse(c.id) },
                         label = { Text(c.title) },
                         modifier = Modifier.heightIn(min = 48.dp)
@@ -116,9 +125,9 @@ fun RecordScreen(
             }
 
             OutlinedTextField(
-                value = if (liveState.phase == RecordingPhase.IDLE) lectureTitle else liveState.lectureTitle,
+                value = if (liveState.phase == RecordingPhase.IDLE || liveState.phase == RecordingPhase.ERROR) lectureTitle else liveState.lectureTitle,
                 onValueChange = { viewModel.updateLectureTitle(it) },
-                enabled = liveState.phase == RecordingPhase.IDLE,
+                enabled = liveState.phase == RecordingPhase.IDLE || liveState.phase == RecordingPhase.ERROR,
                 label = { Text("Judul Sesi / Topik Pertemuan") },
                 placeholder = { Text("mis. Pertemuan 4 — Hukum Perikatan") },
                 singleLine = true,
@@ -181,7 +190,7 @@ fun RecordScreen(
                     )
                 }
 
-                if (liveState.phase == RecordingPhase.IDLE) {
+                if (liveState.phase == RecordingPhase.IDLE || liveState.phase == RecordingPhase.ERROR) {
                     Button(
                         onClick = {
                             val hasMic = ContextCompat.checkSelfPermission(
@@ -212,7 +221,7 @@ fun RecordScreen(
                     ) {
                         Icon(Icons.Filled.Mic, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Mulai Merekam")
+                        Text(if (liveState.phase == RecordingPhase.ERROR) "Coba Rekam Lagi" else "Mulai Merekam")
                     }
 
                     OutlinedButton(
@@ -267,8 +276,10 @@ fun RecordScreen(
                         Button(
                             onClick = {
                                 val finishedId = liveState.sessionId
+                                if (finishedId > 0L) {
+                                    pendingNavigateSessionId = finishedId
+                                }
                                 viewModel.stopRecording()
-                                if (finishedId > 0L) onRecordingFinished(finishedId)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                             modifier = Modifier.heightIn(min = 52.dp).testTag("record_stop_button")
