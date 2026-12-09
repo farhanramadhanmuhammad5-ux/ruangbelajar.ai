@@ -278,9 +278,13 @@ class LectureWorkspaceViewModel(application: Application) : AndroidViewModel(app
                 throw ce
             } catch (e: Exception) {
                 val raw = e.localizedMessage ?: "Gagal memproses dengan Gemini."
-                val display = if (raw.contains("FirebaseApp is not initialized", ignoreCase = true)) {
-                    "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build). Unduh APK dari AI Studio atau tambahkan secret GOOGLE_SERVICES_JSON_BASE64 di GitHub.\n\nDetail: $raw"
-                } else raw
+                val display = when {
+                    raw.contains("FirebaseApp is not initialized", ignoreCase = true) ->
+                        "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build). Unduh APK dari AI Studio atau tambahkan secret GOOGLE_SERVICES_JSON di GitHub.\n\nDetail: $raw"
+                    raw.contains("App Check", ignoreCase = true) ->
+                        "Verifikasi Firebase App Check ditolak pada build Debug di HP fisik. Gunakan RuangKuliah-AI-release-apk dari GitHub Actions.\n\nDetail: $raw"
+                    else -> raw
+                }
                 _aiState.value = AiEnhancementUiState.Error(display)
             }
         }
@@ -308,9 +312,13 @@ class LectureWorkspaceViewModel(application: Application) : AndroidViewModel(app
                     throw ce
                 } catch (e: Exception) {
                     val raw = e.localizedMessage ?: "Gagal membuat flashcard Gemini."
-                    val display = if (raw.contains("FirebaseApp is not initialized", ignoreCase = true)) {
-                        "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build).\n\nDetail: $raw"
-                    } else raw
+                    val display = when {
+                        raw.contains("FirebaseApp is not initialized", ignoreCase = true) ->
+                            "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build).\n\nDetail: $raw"
+                        raw.contains("App Check", ignoreCase = true) ->
+                            "Verifikasi Firebase App Check ditolak pada build Debug. Gunakan RuangKuliah-AI-release-apk dari GitHub Actions.\n\nDetail: $raw"
+                        else -> raw
+                    }
                     _aiState.value = AiEnhancementUiState.Error(display)
                 }
             } else {

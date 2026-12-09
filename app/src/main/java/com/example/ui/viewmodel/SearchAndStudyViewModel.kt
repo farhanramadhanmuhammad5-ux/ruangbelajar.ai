@@ -99,10 +99,12 @@ class SearchAndStudyViewModel(application: Application) : AndroidViewModel(appli
                 throw ce
             } catch (e: Exception) {
                 val raw = e.localizedMessage ?: "Gagal menghubungi Gemini."
-                val display = if (raw.contains("FirebaseApp is not initialized", ignoreCase = true)) {
-                    "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build di GitHub). Unduh APK langsung dari AI Studio atau tambahkan secret GOOGLE_SERVICES_JSON_BASE64 di GitHub Secrets.\n\nDetail: $raw"
-                } else {
-                    raw
+                val display = when {
+                    raw.contains("FirebaseApp is not initialized", ignoreCase = true) ->
+                        "Firebase belum terinisialisasi pada APK ini (file google-services.json tidak ikut terpasang saat build di GitHub). Unduh APK langsung dari AI Studio atau tambahkan secret GOOGLE_SERVICES_JSON di GitHub Secrets.\n\nDetail: $raw"
+                    raw.contains("App Check", ignoreCase = true) ->
+                        "Verifikasi Firebase App Check ditolak karena APK ini adalah versi Debug di HP fisik. Pasang versi Release APK (RuangKuliah-AI-release-apk) dari GitHub Actions agar reCAPTCHA App Check aktif otomatis (hapus dulu aplikasi versi Debug sebelum menginstal).\n\nDetail: $raw"
+                    else -> raw
                 }
                 _assistantState.value = AssistantChatUiState.Error(display)
             }
